@@ -1,19 +1,16 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Users, Activity, LogOut, CalendarDays } from "lucide-react";
+import { Users, LogOut, CalendarDays } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { brand } from "@/lib/brand";
 
 const nav = [
-  { href: "/", label: "Painel", icon: Activity },
   { href: "/pacientes", label: "Pacientes", icon: Users },
   { href: "/agenda", label: "Agenda", icon: CalendarDays },
 ];
 
-export default function AppShell({ children, apenasAgenda = false }: {
-  children: React.ReactNode; apenasAgenda?: boolean;
-}) {
+export default function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const router = useRouter();
 
@@ -30,8 +27,8 @@ export default function AppShell({ children, apenasAgenda = false }: {
           <p className="text-xs text-muted mt-1">{brand.clinicName}</p>
         </div>
         <nav className="px-3 space-y-1">
-          {nav.filter(({ href }) => !apenasAgenda || href !== "/").map(({ href, label, icon: Icon }) => {
-            const active = href === "/" ? path === "/" : path.startsWith(href);
+          {nav.map(({ href, label, icon: Icon }) => {
+            const active = path.startsWith(href);
             return (
               <Link key={href} href={href}
                 className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm ${
