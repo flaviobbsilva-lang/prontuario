@@ -18,7 +18,11 @@ const CAMPOS_HISTORIA: Array<[string, string]> = [
   ["habitos", "Hábitos"],
   ["alergias", "Alergias"],
   ["medicamentos_em_uso", "Medicamentos em uso"],
+  ["conduta", "Conduta"],
 ];
+
+// campos de preenchimento mais longo ganham mais espaço na tela
+const LINHAS_CAMPO: Record<string, number> = { conduta: 5 };
 
 function idade(nasc: string) {
   const d = new Date(nasc), h = new Date();
@@ -75,7 +79,7 @@ function HistoriaTab({ pacienteId, historia }: { pacienteId: string; historia: a
     <div className="space-y-4">
       {CAMPOS_HISTORIA.map(([k, label]) => (
         <label key={k} className="block text-sm text-ink">{label}
-          <textarea rows={2} value={h[k]} onChange={(e) => { setH({ ...h, [k]: e.target.value }); setSalvo(false); }}
+          <textarea rows={LINHAS_CAMPO[k] ?? 2} value={h[k]} onChange={(e) => { setH({ ...h, [k]: e.target.value }); setSalvo(false); }}
             className="mt-1 w-full rounded-lg border border-lilac bg-white px-3 py-2 outline-none focus:border-purple" />
         </label>
       ))}
