@@ -20,30 +20,39 @@ async function meId() {
 
 export async function criarPaciente(input: {
   nome: string; dataNascimento: string; cpf?: string; telefone?: string; email?: string; endereco?: string;
-}) {
+}): Promise<{ erro: string } | { erro: null; id: string }> {
+  // Retorna { erro } em vez de lançar: em produção o Next.js esconde a
+  // mensagem de erros lançados por Server Actions.
   const { supabase } = await meId();
 
   const nome = input.nome?.trim();
-  if (!nome) throw new Error("Nome é obrigatório.");
-  if (!dataNascimentoValida(input.dataNascimento)) throw new Error("Data de nascimento inválida.");
-  if (input.cpf && !cpfValido(input.cpf)) throw new Error("CPF inválido. Confira os números digitados.");
-  if (input.email && !emailValido(input.email)) throw new Error("E-mail inválido.");
+  if (!nome) return { erro: "Nome é obrigatório." };
+  if (!dataNascimentoValida(input.dataNascimento)) return { erro: "Data de nascimento inválida." };
+  if (input.cpf && !cpfValido(input.cpf)) return { erro: "CPF inválido. Confira os números digitados." };
+  if (input.email && !emailValido(input.email)) return { erro: "E-mail inválido." };
 
+  const cpfCifrado = input.cpf ? encryptDeterministic(limparCPF(input.cpf)) : null;
   const { data, error } = await supabase.from("pacientes").insert({
     nome: encryptRandom(nome),
     data_nascimento: input.dataNascimento,
-    cpf: input.cpf ? encryptDeterministic(limparCPF(input.cpf)) : null,
+    cpf: cpfCifrado,
     telefone: input.telefone ? encryptRandom(input.telefone) : null,
     email: input.email ? encryptRandom(input.email) : null,
     endereco: input.endereco?.trim() ? encryptRandom(input.endereco.trim()) : null,
   }).select("id").single();
-  if (error) {
+  if (error || !data) {
     // unique constraint em cpf (determinístico) => já existe paciente com esse CPF
-    if (error.code === "23505") throw new Error("Já existe um paciente cadastrado com esse CPF.");
-    throw new Error(error.message);
+    if (error?.code === "23505" && cpfCifrado) {
+      const { data: existente } = await supabase.from("pacientes").select("ativo").eq("cpf", cpfCifrado).maybeSingle();
+      if (existente && existente.ativo === false) {
+        return { erro: "Este CPF pertence a um paciente excluído (arquivado). É preciso reativar o cadastro antigo." };
+      }
+      return { erro: "Já existe um paciente cadastrado com esse CPF." };
+    }
+    return { erro: "Não foi possível salvar o paciente. Tente novamente." };
   }
   revalidatePath("/pacientes");
-  return data;
+  return { erro: null, id: data.id };
 }
 
 export async function atualizarDadosPrescricao(id: string, form: FormData) {
