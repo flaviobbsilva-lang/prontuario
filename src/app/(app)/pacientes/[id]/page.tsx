@@ -4,6 +4,7 @@ import { ESCALAS } from "@/domain/escalas";
 import PacienteTabs from "@/components/PacienteTabs";
 import { decryptObjeto } from "@/lib/crypto";
 import ExcluirPaciente from "@/components/ExcluirPaciente";
+import EditarPaciente from "@/components/EditarPaciente";
 
 const CAMPOS_HISTORIA = [
   "queixa_principal", "historia_doenca_atual", "historia_pregressa",
@@ -39,7 +40,8 @@ export default async function PacienteDetalhe({ params }: { params: Promise<{ id
 
   return (
     <>
-      <div className="max-w-4xl px-8 pt-6 flex justify-end">
+      <div className="max-w-4xl px-8 pt-6 flex justify-end gap-2">
+        <EditarPaciente paciente={paciente} />
         <ExcluirPaciente id={paciente.id} nome={paciente.nome} />
       </div>
       <PacienteTabs
